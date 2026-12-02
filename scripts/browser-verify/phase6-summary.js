@@ -1,0 +1,61 @@
+// Phase 6 — summary unlock gate, voiced entry, evolving insights, responsive layout.
+// Run alone against a production server: REDUCED_MOTION=1 node scripts/browser-verify/phase6-summary.js
+const launch = require('./launch'); const { check, done } = launch.makeChecker(); const fs = require('fs');
+const URL = process.env.URL || 'http://localhost:3000'; const OUT = process.env.OUT || './browser-verify-out'; fs.mkdirSync(OUT, { recursive: true });
+(async () => {
+  const browser = await launch(); const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  await ctx.addInitScript(() => {
+    window.__summaryVoice = [];
+    const s = { getVoices: () => [{ name: 'Summary test voice', lang: 'en-US', localService: true, default: true }], speak(u) { window.__summaryVoice.push(u.text); setTimeout(() => u.onstart?.({}), 5); setTimeout(() => u.onend?.({}), 60); }, cancel() {}, resume() {}, addEventListener() {}, removeEventListener() {} };
+    Object.defineProperty(window, 'speechSynthesis', { value: s, configurable: true });
+    window.SpeechSynthesisUtterance = function (text) { this.text = text; this.lang = 'en-US'; this.rate = 1; this.volume = 1; };
+  });
+  const page = await ctx.newPage(); const errors = [];
+  page.on('pageerror', e => errors.push('PAGEERROR ' + e.message));
+  page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+  await page.goto(URL); await page.waitForSelector('#app-root'); await page.waitForTimeout(350);
+  await page.evaluate(async () => {
+    const req = indexedDB.open('ascension');
+    const db = await new Promise((resolve, reject) => { req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error); });
+    const tx = db.transaction('main', 'readwrite'); const store = tx.objectStore('main');
+    const row = await new Promise((resolve, reject) => { const r = store.get('main'); r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); });
+    const d = row.data; d.name = 'Regression Hunter'; d.settings.onboardingComplete = true;
+    const today = new Date(); const dates = [-2, -1, 0].map(offset => { const t = new Date(); t.setDate(t.getDate() + offset); t.setHours(9,0,0,0); return t; });
+    d.timer.sessions = dates.map((start, i) => { const end = new Date(start.getTime() + (30 + i * 15) * 60000); return { id: `summary-session-${i}`, categoryId: 'other', startTime: start.toISOString(), endTime: end.toISOString(), activeDuration: (30 + i * 15) * 60, status: 'completed', notes: '', xpAwarded: 0, mode: 'stopwatch', segments: [[start.toISOString(), end.toISOString()]] }; });
+    d.state.xpLog = [{ id: 'summary-xp', amount: 2500, reason: 'Browser fixture', sourceType: 'test', sourceId: 'summary-xp', timestamp: new Date().toISOString() }];
+    d.settings.dailyGoalHistory = [{ date: new Date(Date.now() - 3*86400000).toISOString().slice(0,10), minutes: 60 }];
+    store.put({ ...row, rev: row.rev + 1, data: d }); await new Promise((resolve, reject) => { tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); }); db.close();
+  });
+  await page.reload(); await page.waitForSelector('.summary-gate', { timeout: 15000 });
+  check('S1 eligible Level-5 hunter sees the Archive gate after three saved sessions', await page.getByRole('dialog', { name: 'The Record Opens' }).isVisible() && await page.getByRole('button', { name: 'Enter the Archive' }).isVisible());
+  check('S2 gate locks app background and focuses the action', await page.evaluate(() => document.getElementById('app-root')?.inert === true) && await page.evaluate(() => document.activeElement?.textContent?.includes('Enter the Archive')));
+  check('S3 no gate narration starts until the user gesture', await page.evaluate(() => window.__summaryVoice.length === 0));
+  const bounds = await page.locator('.gate-content').boundingBox();
+  check('S4 desktop cinematic content remains within the viewport', !!bounds && bounds.x >= 0 && bounds.y >= 0 && bounds.x + bounds.width <= 1280 && bounds.y + bounds.height <= 900);
+  await page.screenshot({ path: `${OUT}/phase6-gate-desktop.png` });
+  await page.getByRole('button', { name: 'Enter the Archive' }).click({ noWaitAfter: true }); await page.locator('.gate-caption .sr[role=status]').waitFor({ timeout: 5000 });
+  const gateCaption = await page.locator('.gate-caption .sr[role=status]').innerText().catch(() => '');
+  await page.waitForURL('**/summary', { timeout: 15000 }); await page.getByRole('heading', { name: 'Productivity Summary' }).waitFor();
+  check('S5 gate congratulation is personalized, spoken, and captioned', gateCaption.includes('Regression Hunter') && await page.evaluate(() => window.__summaryVoice.some(t => t.includes('Regression Hunter') && t.includes('Level Five'))));
+  await page.waitForFunction(() => window.__summaryVoice.some(t => t.includes('Archive summary is ready')), null, { timeout: 5000 });
+  await page.waitForFunction(() => window.__summaryVoice.join(' ').includes('strongest study day'), null, { timeout: 5000 });
+  const openingSpeech = await page.evaluate(() => ({ speech: window.__summaryVoice.join(' '), caption: document.querySelector('.summary-caption .sr[role=status]')?.textContent }));
+  check('S5b opening Summary automatically speaks its data with a synchronized caption', !!openingSpeech.caption && openingSpeech.speech.includes('Archive summary is ready') && openingSpeech.speech.includes('strongest study day') && openingSpeech.caption.includes('strongest study day'), JSON.stringify(openingSpeech));
+  check('S6 summary presents saved study, goal outcomes, achievements and session metrics', await page.getByText('Total recorded study').isVisible() && await page.getByRole('heading', { name: 'How the days landed' }).isVisible() && await page.getByRole('region', { name: 'Achievements' }).isVisible() && await page.getByRole('region', { name: 'Lifetime summary statistics' }).isVisible());
+  check('S7 Summary has no ninth navigation link and no duplicate nav route', await page.getByRole('navigation').getByRole('link').count() === 8);
+  check('S8 insights remain sealed below their levels', await page.locator('.summary-insight').count() === 0 && await page.locator('.summary-unlock-list article.unlocked').count() === 0);
+  await page.screenshot({ path: `${OUT}/phase6-summary-desktop.png`, fullPage: true });
+  await page.setViewportSize({ width: 360, height: 800 }); await page.waitForTimeout(150);
+  check('S9 360px mobile summary has no horizontal overflow', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+  await page.screenshot({ path: `${OUT}/phase6-summary-mobile.png`, fullPage: true });
+  await page.getByRole('button', { name: 'Hear my summary' }).click(); await page.waitForFunction(() => window.__summaryVoice.some(t => t.includes('Archive summary is ready')), null, { timeout: 5000 });
+  check('S10 replay summary action speaks an accessible personalized summary', await page.locator('.summary-caption .sr[role=status]').count() === 1 && await page.evaluate(() => window.__summaryVoice.some(t => t.includes('Regression Hunter') && t.includes('Archive summary is ready'))));
+  await page.evaluate(async () => { const req=indexedDB.open('ascension'); const db=await new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)}); const tx=db.transaction('main','readwrite'); const store=tx.objectStore('main'); const row=await new Promise(resolve=>{const r=store.get('main');r.onsuccess=()=>resolve(r.result)}); row.data.state.xpLog[0].amount=8000; store.put({...row,rev:row.rev+1,data:row.data}); await new Promise(resolve=>tx.oncomplete=resolve); db.close(); });
+  await page.reload(); await page.getByRole('heading', { name: 'Time-of-day heatmap · session starts' }).waitFor();
+  check('S11 Levels 6–8 reveal weekly trend, mission comparison and time-of-day heatmap', await page.locator('.summary-insight h3').filter({ hasText: 'Last seven days' }).count() === 1 && await page.locator('.summary-insight h3').filter({ hasText: 'Mission comparison' }).count() === 1 && await page.locator('.time-heat').isVisible());
+  await page.waitForFunction(() => window.__summaryVoice.join(' ').includes('time-of-day heatmap'), null, { timeout: 5000 });
+  const levelSpeech = await page.evaluate(() => ({ speech: window.__summaryVoice.join(' '), caption: document.querySelector('.summary-caption .sr[role=status]')?.textContent }));
+  check('S12 narration announces only newly unlocked L6–L8 insights', !!levelSpeech.caption && levelSpeech.speech.includes('New Archive insights unlocked') && levelSpeech.speech.includes('weekly study trend') && levelSpeech.speech.includes('mission comparison') && levelSpeech.speech.includes('time-of-day heatmap') && levelSpeech.caption.includes('New Archive insights unlocked'), JSON.stringify(levelSpeech));
+  check('S13 no browser console or runtime errors', errors.length === 0, errors.join(' | '));
+  await browser.close(); done();
+})().catch(e => { console.error(e); process.exitCode = 1; });

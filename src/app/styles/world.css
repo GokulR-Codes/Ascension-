@@ -1,0 +1,26 @@
+/* World layers. Everything here is decorative, transform/opacity-only animated, and degrades to static gradients (fx=minimal / reduced motion). */
+#app-root{position:relative;z-index:1;min-height:100vh}
+.world{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;--px:.5;--py:.25;--mist:1}
+.world>*{position:absolute;inset:0}
+.w-base{background:radial-gradient(1100px 620px at 50% -8%,color-mix(in srgb,var(--rk) 11%,transparent),transparent 62%),radial-gradient(900px 500px at 12% 100%,rgb(75 85 224 / .12),transparent 60%),linear-gradient(180deg,var(--bg-1),var(--bg-0) 72%)}
+.w-light{inset:-20%;background:radial-gradient(460px 460px at calc(var(--px) * 100%) calc(var(--py) * 100%),color-mix(in srgb,var(--rk) 13%,transparent),transparent 70%);opacity:.9}
+.w-gate{position:absolute;left:50%;top:-6%;width:min(980px,120vw);height:auto;aspect-ratio:1;transform:translateX(-50%);color:var(--rk);opacity:.16;inset:auto}
+.g-slow{transform-origin:0 0;animation:spin 240s linear infinite}.g-rev{transform-origin:0 0;animation:spin 180s linear infinite reverse}
+@keyframes spin{to{transform:rotate(360deg)}}
+.w-mist{top:auto;height:48%;bottom:-6%;left:-10%;right:-10%;opacity:calc(var(--mist) * .85);will-change:transform}
+.w-mist.m1{background:radial-gradient(ellipse at 18% 100%,rgb(88 98 200 / .34),transparent 62%),radial-gradient(ellipse at 62% 112%,rgb(120 86 210 / .22),transparent 58%);animation:drift1 34s ease-in-out infinite alternate}
+.w-mist.m2{height:36%;bottom:-10%;background:radial-gradient(ellipse at 85% 100%,rgb(70 120 220 / .28),transparent 60%),radial-gradient(ellipse at 35% 108%,rgb(150 120 255 / .16),transparent 55%);animation:drift2 46s ease-in-out infinite alternate}
+@keyframes drift1{from{transform:translate3d(-3%,0,0)}to{transform:translate3d(4%,-2%,0)}}
+@keyframes drift2{from{transform:translate3d(4%,0,0)}to{transform:translate3d(-5%,-3%,0)}}
+.w-motes{width:100%;height:100%;opacity:.9}
+.w-vignette{background:radial-gradient(ellipse at 50% 38%,transparent 52%,rgb(2 4 10 / .6) 100%)}
+/* focus: calmer mist, a faint mana wash */
+.world[data-focus=on]{--mist:.45}
+.world[data-focus=on] .w-base{background:radial-gradient(900px 560px at 50% 40%,rgb(92 182 255 / .12),transparent 65%),radial-gradient(1100px 620px at 50% -8%,color-mix(in srgb,var(--rk) 8%,transparent),transparent 62%),linear-gradient(180deg,var(--bg-1),var(--bg-0) 72%)}
+/* milestone surge: ONE soft pulse (about 1.6 s, one cycle, far below any flash threshold) */
+.w-surge{opacity:0;background:radial-gradient(60% 50% at 50% 38%,color-mix(in srgb,var(--rk) 38%,transparent),transparent 70%)}
+.world[data-surge] .w-surge{animation:surge 1.8s var(--ease) 1}
+@keyframes surge{0%{opacity:0}30%{opacity:.75}100%{opacity:0}}
+.world[data-fx=minimal] .w-mist,.world[data-fx=minimal] .w-light{animation:none}
+.world[data-fx=minimal] .w-gate{opacity:.1}.world[data-fx=minimal] .g-slow,.world[data-fx=minimal] .g-rev{animation:none}
+.world[data-fx=balanced] .g-slow{animation-duration:360s}

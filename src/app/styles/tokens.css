@@ -1,0 +1,48 @@
+/* ASCENSION Shadow System: semantic design tokens. Every repeated colour, space, radius, shadow and duration comes from here.
+   Rank theming: <html data-rank="E..SSS"> sets --rk / --rk-soft / --rk-glow (values mirror src/lib/visuals.ts RANK_COLORS; tests keep them in sync). */
+:root{
+  color-scheme:dark;
+  /* background layers: deep navy / charcoal, never pure black */
+  --bg-0:#060812;--bg-1:#0a0e1c;--bg-2:#0f1527;
+  /* surfaces */
+  --surface:#111830;--surface-2:#161f3b;--surface-3:#1d2850;--surface-glass:rgb(14 20 40 / .78);
+  /* lines */
+  --line:rgb(150 165 215 / .14);--line-2:rgb(150 165 215 / .26);--line-3:rgb(150 165 215 / .42);
+  /* text: --text-3 is >= 5.5:1 on every surface */
+  --text:#EDF0FA;--text-2:#B8C1D9;--text-3:#929CB9;
+  /* mana (primary), shadow (restrained violet), silver highlight */
+  --mana:#5CB6FF;--mana-2:#3B8DFF;--mana-ink:#06101f;--mana-soft:rgb(92 182 255 / .14);
+  --shadow:#8F73FF;--shadow-soft:rgb(143 115 255 / .16);--indigo:#4B55E0;--silver:#D3DAEE;
+  /* status: always paired with an icon or text, never colour alone */
+  --ok:#4FE0A0;--ok-soft:rgb(79 224 160 / .13);--warn:#FFB84D;--warn-soft:rgb(255 184 77 / .13);--danger:#FF6B7A;--danger-soft:rgb(255 107 122 / .13);
+  /* rank tier (overridden per rank below) */
+  --rk-E:#8FA3BF;--rk-D:#49D99A;--rk-C:#4D9EFF;--rk-B:#9B7BFF;--rk-A:#FFB84D;--rk-S:#FF7A59;--rk-SS:#FF5D8F;--rk-SSS:#9FF0FF;
+  --rk:#8FA3BF;--rk-soft:rgb(143 163 191 / .16);--rk-glow:rgb(143 163 191 / .35);
+  /* difficulty seals */
+  --d-easy:#8FA3BF;--d-normal:#5CB6FF;--d-hard:#8F73FF;--d-elite:#FFB84D;--d-legendary:#FF7A59;
+  /* achievement tiers */
+  --t-bronze:#D9996B;--t-silver:#C9D3E6;--t-gold:#FFC24D;--t-platinum:#9FF0FF;
+  /* heat scale */
+  --l0:#151d33;--l1:#1d3a72;--l2:#2b63bd;--l3:#5CB6FF;--l4:#B8F4FF;
+  --series-1:#4FA3F5;
+  /* spacing scale */
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;--s8:72px;
+  --r1:6px;--r2:10px;--r3:16px;--r-pill:999px;
+  --maxw:1120px;--topbar-h:56px;--gutter:clamp(16px,4vw,32px);
+  /* elevation: depth expresses hierarchy */
+  --e0:none;--e1:0 1px 0 rgb(255 255 255 / .05) inset;--e2:0 12px 30px -16px rgb(0 0 0 / .75),0 1px 0 rgb(255 255 255 / .05) inset;--e3:0 28px 70px -24px rgb(0 0 0 / .9),0 1px 0 rgb(255 255 255 / .06) inset;
+  /* motion tiers: micro (buttons), panel, cinematic (milestones only) */
+  --ease:cubic-bezier(.22,1,.36,1);--ease-in:cubic-bezier(.4,0,1,1);--t-micro:140ms;--t-panel:320ms;--t-cine:900ms;
+  /* type */
+  --font-ui:"Inter Variable",ui-sans-serif,system-ui,"Segoe UI",Roboto,sans-serif;--font-display:"Cinzel",Georgia,"Times New Roman",serif;
+  --fs-0:.78rem;--fs-1:.875rem;--fs-2:1rem;--fs-3:1.2rem;--fs-4:1.6rem;--fs-5:clamp(2rem,5vw,3.2rem);--fs-6:clamp(2.6rem,8vw,5rem);
+  --safe-b:env(safe-area-inset-bottom,0px);--safe-l:env(safe-area-inset-left,0px);--safe-r:env(safe-area-inset-right,0px);
+}
+html[data-rank=E]{--rk:#8FA3BF;--rk-soft:rgb(143 163 191 / .16);--rk-glow:rgb(143 163 191 / .35)}
+html[data-rank=D]{--rk:#49D99A;--rk-soft:rgb(73 217 154 / .16);--rk-glow:rgb(73 217 154 / .38)}
+html[data-rank=C]{--rk:#4D9EFF;--rk-soft:rgb(77 158 255 / .16);--rk-glow:rgb(77 158 255 / .4)}
+html[data-rank=B]{--rk:#9B7BFF;--rk-soft:rgb(155 123 255 / .16);--rk-glow:rgb(155 123 255 / .42)}
+html[data-rank=A]{--rk:#FFB84D;--rk-soft:rgb(255 184 77 / .16);--rk-glow:rgb(255 184 77 / .42)}
+html[data-rank=S]{--rk:#FF7A59;--rk-soft:rgb(255 122 89 / .16);--rk-glow:rgb(255 122 89 / .45)}
+html[data-rank=SS]{--rk:#FF5D8F;--rk-soft:rgb(255 93 143 / .16);--rk-glow:rgb(255 93 143 / .48)}
+html[data-rank=SSS]{--rk:#9FF0FF;--rk-soft:rgb(159 240 255 / .16);--rk-glow:rgb(159 240 255 / .5)}

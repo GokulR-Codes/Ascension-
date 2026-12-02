@@ -1,0 +1,35 @@
+// Phase 7 quote archive + motion accessibility. Run alone against a production server.
+const launch = require('./launch'); const { check, done } = launch.makeChecker(); const fs = require('fs');
+const URL = process.env.URL || 'http://localhost:3000'; const OUT = process.env.OUT || './browser-verify-out'; fs.mkdirSync(OUT, { recursive: true });
+(async () => {
+  const browser = await launch(); const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } }); const page = await ctx.newPage(); const errors = [];
+  page.on('pageerror', e => errors.push('PAGEERROR ' + e.message)); page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+  await page.goto(URL); await page.waitForSelector('#app-root');
+  await page.evaluate(async () => { const req=indexedDB.open('ascension'); const db=await new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)}); const tx=db.transaction('main','readwrite'); const store=tx.objectStore('main'); const row=await new Promise((resolve,reject)=>{const r=store.get('main');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)}); row.data.name='Archive Test'; row.data.settings.onboardingComplete=true; store.put({...row,rev:row.rev+1,data:row.data}); await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)}); db.close(); });
+  await page.goto(URL + '/quotes'); await page.waitForSelector('.quote-archive'); await page.waitForTimeout(250);
+  check('Q1 archive opens with the daily quote and all five theme filters', await page.getByRole('heading', { name: 'Quote archive' }).isVisible() && await page.getByRole('group', { name: 'Filter by theme' }).getByRole('button').count() === 6);
+  check('Q2 archive contains 97 entries (37 retained + 60 originals)', await page.locator('.quote-tile').count() === 97);
+  await page.getByRole('button', { name: 'Cosmos', exact: true }).click();
+  check('Q3 category filter returns only Cosmos quotes', await page.locator('.quote-tile').count() > 0 && await page.locator('.quote-tile-cat').evaluateAll(xs => xs.every(x => x.textContent === 'Cosmos')));
+  const before = await page.locator('.quote-archive-line p').innerText(); await page.getByRole('button', { name: /Shuffle/ }).click();
+  check('Q4 shuffle changes quote without leaving selected theme', await page.locator('.quote-archive-line p').innerText() !== before && (await page.locator('.quote-feature .pill').innerText()) === 'Cosmos');
+  await page.locator('.quote-actions').getByRole('button', { name: /Save quote/ }).click();
+  check('Q5 quote can be saved', await page.locator('.quote-actions').getByRole('button', { name: /Saved/ }).getAttribute('aria-pressed') === 'true');
+  await page.locator('.quote-filter-head').getByRole('button', { name: /Saved \(/ }).click();
+  check('Q6 saved-only filter narrows to saved quote', await page.locator('.quote-tile').count() === 1);
+  await page.getByRole('button', { name: /Copy/ }).click();
+  await page.waitForFunction(() => /copied|unavailable/i.test(document.querySelector('.quote-feature [aria-live=polite]')?.textContent || ''));
+  check('Q7 copy action exposes an accessible status even when browser clipboard is unavailable', /copied|unavailable/i.test(await page.locator('.quote-feature [aria-live=polite]').innerText()));
+  await page.getByRole('button', { name: /Share/ }).click(); await page.waitForFunction(() => /copied|shared|unavailable/i.test(document.querySelector('.quote-feature [aria-live=polite]')?.textContent || ''));
+  check('Q8 share uses native share when available and accessible copy fallback otherwise', /copied|shared|unavailable/i.test(await page.locator('.quote-feature [aria-live=polite]').innerText()));
+  await page.getByRole('button', { name: /Shuffle/ }).click();
+  check('Q9 shuffle respects a category containing one saved quote', await page.locator('.quote-archive-line').isVisible());
+  await page.screenshot({ path: `${OUT}/phase7-quotes-desktop.png`, fullPage: true });
+  await page.setViewportSize({ width: 360, height: 800 }); await page.waitForTimeout(120);
+  check('Q10 archive fits a 360px viewport without horizontal overflow', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  await page.screenshot({ path: `${OUT}/phase7-quotes-mobile.png`, fullPage: true });
+  await page.emulateMedia({ reducedMotion: 'reduce' }); await page.waitForTimeout(80);
+  check('Q11 OS reduced motion keeps reveal content visible and still', await page.locator('.quote-feature').evaluate(el => getComputedStyle(el).transform === 'none') && await page.locator('.quote-tile').first().isVisible());
+  check('Q12 no browser errors', errors.length === 0, errors.join(' | '));
+  await browser.close(); done();
+})().catch(e => { console.error(e); process.exitCode = 1; });

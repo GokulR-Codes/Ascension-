@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080b14">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <title>Offline · ASCENSION</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #080b14; color: #f3f5fb; }
+    body { min-height: 100vh; margin: 0; display: grid; place-items: center; }
+    main { box-sizing: border-box; width: min(100% - 2rem, 34rem); padding: 2rem; border: 1px solid #293248; border-radius: 1rem; background: #101625; }
+    h1 { margin-top: 0; font-size: 1.75rem; }
+    p { line-height: 1.6; color: #c2cad9; }
+    a { display: inline-block; margin-top: .5rem; padding: .75rem 1rem; border-radius: .5rem; background: #b8d7ff; color: #101625; font-weight: 700; text-decoration: none; }
+    a:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>You’re offline</h1>
+    <p>ASCENSION couldn’t reach the network. Please reconnect and try again.</p>
+    <p>Your locally saved data remains on this device.</p>
+    <a href="/" aria-label="Retry loading ASCENSION">Try again</a>
+  </main>
+</body>
+</html>

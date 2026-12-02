@@ -1,0 +1,2 @@
+Fallback voice engine: meSpeak 2.0.2 / eSpeak (GNU GPL). Source: https://www.npmjs.com/package/mespeak and http://espeak.sourceforge.net/
+Used only when the browser cannot speak a line itself, so that voice-over is never silent. Replaceable: see src/lib/voiceFallback.ts.

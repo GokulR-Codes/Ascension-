@@ -1,0 +1,17 @@
+{
+  "name": "ASCENSION",
+  "short_name": "ASCENSION",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#080b14",
+  "background_color": "#080b14",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+# Known issues
+## Open
+- **Checkpoint 22:** Phase 6 gate/Summary browser suite passed 14/14 with mocked Web Speech; this verifies narration calls and captions, not real speaker output. Continue the human listening follow-up in `VOICE_POLICY.md`.
+- ~~Switched sessions in day detail~~ FIXED in Checkpoint 19 (one row per quest; tested).
+- ~~Nav naming (D1)~~ DONE in Checkpoint 19: the to-do page is "Missions".
+- **Browser-suite stalls = sandbox CPU (root cause found, Checkpoint 19):** on a 1-vCPU machine the browser process software-renders the app's continuous animations (70-90% CPU, page JS idle) so page loads can take 60 s+. Workaround: `REDUCED_MOTION=1` (see `scripts/browser-verify/launch.js`). Consequence: **phase7 R17 (particle canvas), phase9 B2/B8 (ink-burst) fail only under the override and stall without it, so they are UNVERIFIED in this sandbox**; confirm on a multi-core machine. Product follow-up: the animations may also be heavy on weak real devices (Phase 8 performance pass: pause off-screen/idle animations, avoid large blur/backdrop-filter loops).
+- **phase11 V5 timing (unconfirmed):** voice failover took 5.2-5.7 s in this sandbox vs a ~4 s limit (documented first-line delay ~2.7 s). Audio still plays (V4/V4b pass). Likely slow eSpeak load/synthesis on 1 vCPU; re-check on a normal machine. Voice code was not changed in Checkpoint 19.
+- Switch-quest toast has no automated test yet. Keyboard shortcut `Q`, per-quest weekly bar, DST browser test and a 360 px visual check of the Missions tab / Time-per-quest card are not done.
+- **Unsafe command:** `pkill -f next-server` run from a tool shell kills the shell itself; use `kill $(ps -eo pid,args | awk '/[n]ext-server/ {print $1}')` in its own tool call (`pkill -x next-server` does NOT match: the process title is `next-server (v16...)`).
+- VOICE (owner rule: mandatory): the Tier-2 fallback voice (eSpeak) is robotic by design and its sound quality has not been judged by a human; its licence is GPL (private use fine; replace before any distribution). Failover on a silent engine adds a delay on the first line only: ~2.7 s when the browser reports 0 voices, up to ~5 s when it reports voices but is silent (start timeout). Per-OS Web Speech voice quality varies.
+- Phase 2 audio/voice has only been exercised with a fake speech engine and an instrumented AudioContext; a human must listen in a real browser.
+- ~~Phase 5 V17/V20 animation checks failed on the original fixture~~ **FIXED in Checkpoint 21:** the test sampled an intentionally static XP sheen rather than an animating element. The isolated animation fixture now correctly checks the CSS motion setting; V17/V20 pass in the full Phase 5 browser suite (**47/47**). This was a test-fixture false failure, not a product defect.
+- Voice (Web Speech) and audio output cannot be verified headlessly; only captions, settings and logic are scriptable. A human must listen on a real browser.
+- Existing browser saves are intentionally left untouched by the cleanup. Anyone who already used the old build still has the previous subjects/portrait until they choose *Settings -> Fresh start*.
+- `public/manus-routes.json` is an unreferenced leftover (harmless).
+- `npm audit` may still list dev-tool advisories; the app is local-first with no server input. TypeScript 7 was deliberately not adopted.
+- `update()` starts the IndexedDB write synchronously; a full navigation within a few ms of an action could lose that one change (not reachable by a human; scripts wait 300 ms).
+- Sound cues are WebAudio and cannot be heard by the test tooling; only the cue definitions and the on/off setting are verified. Browsers may keep audio suspended until the first click.
+- Recharts is loaded with `next/dynamic` only on `/progress/analytics`. First-load sizes were not re-measured after the redesign.
+- Under LazyMotion the `m` components render their `initial` style until the Motion feature chunk arrives (a few ms on a normal connection), so very slow networks may briefly show dashboard sections at opacity 0.
+- Charts are mouse/touch-hover only; the keyboard/screen-reader route is each chart's "Table view" and its text summary.
+- The quote library retains its 37 original public-domain entries and adds 60 original lines under The Archive (97 total); there is no user-added quote feature.
+- The level-up dialog closes instantly (no exit animation) so scripted/keyboard dismissal can never race a closing dialog.
+- No component tests (jsdom not installed); browser scripts are manual.
+- Bundled test Chromium (`@sparticuz/chromium`) is single-process: run one browser launch per Node process.
+- Deleting/reopening quests and activities never refunds XP (by design). Deleting an activity does not free its daily XP cap (cap is read from the ledger).
+- Contribution intensity thresholds are absolute (see `LEVEL_THRESHOLDS`), not relative to personal history.
+- Achievements are never revoked (deleting records keeps them) and pay bonus XP once. Sessions under 60 s count toward nothing.
+- `data.notices` is capped at 300 (oldest read ones dropped first). Importing history creates real notices for the achievements/streaks it earns.
+- Browser scripts must run one Node process at a time against one running server; start the server and the script in separate tool calls/terminals.
+- Streak milestone notices are created only when an action crosses the milestone (not when the day rolls over while idle).
+- Ambient sound is generated with WebAudio, off on every load, and its state is not persisted (by design). Output cannot be heard by the test tooling.
+- Particles: bounded (70/30/0 by tier) and paused when the tab is hidden, but frame rate on real low-end phones is unmeasured. Use Settings -> Visual effects -> Minimal.
+- The tour and hunter use original art only. There is no licensed character; the brief's "Project Pharos" page was never supplied, so nothing was cloned.
+- Nav labels are the plain names (Quests, Study...) with kickers like "Hunter missions" on each page; this keeps the accessible-name contract the scripts rely on.
+## Fixed recently
+- Tour backdrop let the dashboard show through (97% -> 99.5% opaque).
+- NaN particle budget (guarded in `effects.ts`); `JSX` namespace removed in React 19 types (Icons.tsx).
+- Mobile bottom-bar links had no accessible name; /progress overflowed horizontally at 390 px; phase2/phase3 browser scripts never exited (all fixed in Phase 5).
+- Level-up overlay now has Escape, focus trap, inert background and focus restore.
+- XP toast merged achievement bonus into the action's XP; now separate events (progress.ts).
+- A 10-second session unlocked First Focus; short sessions are excluded (MIN_COUNTED_SESSION_SEC).
+- Daily activity XP cap could be reset by deleting an activity (found by a unit test); cap now derived from the XP ledger.
+- Save debounce window removed (write starts synchronously).

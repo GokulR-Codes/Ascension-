@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 518 780" role="img" aria-label="Default portrait placeholder">
+  <!-- Original neutral placeholder (no real person, no licensed character). Replaced by the user's own portrait at onboarding. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2238"/><stop offset="1" stop-color="#0a0e1a"/></linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".38" r=".55"><stop offset="0" stop-color="#8fa6ff" stop-opacity=".35"/><stop offset="1" stop-color="#8fa6ff" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="518" height="780" fill="url(#bg)"/>
+  <rect width="518" height="780" fill="url(#glow)"/>
+  <g fill="#2a3352" stroke="#4a5a8f" stroke-width="3">
+    <circle cx="259" cy="300" r="105"/>
+    <path d="M69 780c0-150 80-235 190-235s190 85 190 235z"/>
+  </g>
+  <g fill="none" stroke="#8fa6ff" stroke-opacity=".45" stroke-width="2"><circle cx="259" cy="300" r="128" stroke-dasharray="4 10"/></g>
+</svg>
